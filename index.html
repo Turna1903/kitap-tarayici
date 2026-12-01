@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#9a3412" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>KitapTarayıcı — Kamera ile ISBN & Künye Okuyucu</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            <path d="M8 7h8" />
+            <path d="M8 11h5" />
+          </svg>
+        </div>
+        <div>
+          <h1>KitapTarayıcı</h1>
+          <p class="subtitle">ISBN, Künye Okuma &amp; Excel Aktarımı</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="badge-count" id="header-count">0 kitap</span>
+        <button type="button" class="btn btn-excel btn-sm" id="header-excel-btn" title="Excel (.xlsx) olarak indir">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Excel</span>
+        </button>
+        <button type="button" class="btn-icon" id="help-btn" aria-label="Kullanım Kılavuzu" title="Nasıl Kullanılır?">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="secure-warning hidden" id="secure-warning">
+    <div class="secure-warning-inner">
+      <strong>Güvenli Bağlantı (HTTPS) Uyarısı:</strong>
+      <span>Tarayıcılar güvenlik nedeniyle canlı video kamerasını yalnızca <code>https://</code> veya <code>localhost</code> adreslerinde açar. Ancak aşağıdaki <strong>"Fotoğraf Çek (Kamera)"</strong> butonuyla telefon kameranızı doğrudan açıp barkod veya künye okutmaya devam edebilirsiniz.</span>
+    </div>
+  </div>
+
+  <!-- Mobile Tab Switcher -->
+  <nav class="mobile-tabs" aria-label="Ana Bölümler">
+    <button type="button" class="mobile-tab active" data-tab="scan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+        <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+        <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+        <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+        <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+        <line x1="7" y1="12" x2="17" y2="12" />
+      </svg>
+      <span>Tara &amp; Ekle</span>
+    </button>
+    <button type="button" class="mobile-tab" data-tab="list">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+        <line x1="8" y1="6" x2="21" y2="6" />
+        <line x1="8" y1="12" x2="21" y2="12" />
+        <line x1="8" y1="18" x2="21" y2="18" />
+        <line x1="3" y1="6" x2="3.01" y2="6" />
+        <line x1="3" y1="12" x2="3.01" y2="12" />
+        <line x1="3" y1="18" x2="3.01" y2="18" />
+      </svg>
+      <span>Kitap Listem (<span id="tab-count">0</span>)</span>
+    </button>
+  </nav>
+
+  <main class="main-layout">
+    <!-- Left Column: Scanner + Form -->
+    <section class="panel-column active" id="tab-scan">
+      <!-- Camera Scanner Card -->
+      <article class="card scanner-card">
+        <div class="card-header-row">
+          <h2>1. Kamera ile Okut</h2>
+          <div class="mode-pills" role="tablist" aria-label="Tarama Modu">
+            <button type="button" class="mode-pill active" id="mode-barcode-btn" data-mode="barcode" role="tab" aria-selected="true">
+              Barkod (ISBN)
+            </button>
+            <button type="button" class="mode-pill" id="mode-ocr-btn" data-mode="ocr" role="tab" aria-selected="false">
+              Künye / Kapak (OCR)
+            </button>
+          </div>
+        </div>
+
+        <p class="mode-hint" id="mode-hint">
+          Kitabın arka kapağındaki <strong>ISBN barkodunu</strong> kameraya gösterin. Kitap bilgileri otomatik getirilir.
+        </p>
+
+        <!-- Live Camera Viewport -->
+        <div class="viewport-wrapper" id="viewport-wrapper">
+          <video id="camera-video" playsinline muted autoplay></video>
+          <canvas id="capture-canvas" class="hidden"></canvas>
+
+          <div class="camera-placeholder" id="camera-placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="44" height="44">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <p>Canlı tarama için kamerayı başlatın veya fotoğraf çekin</p>
+          </div>
+
+          <div class="scan-overlay hidden" id="scan-overlay">
+            <div class="scan-frame" id="scan-frame">
+              <span class="scan-line" id="scan-line"></span>
+            </div>
+            <span class="scan-overlay-label" id="scan-overlay-label">ISBN barkodunu kutuya hizalayın</span>
+          </div>
+
+          <div class="viewport-floating-controls hidden" id="floating-controls">
+            <button type="button" class="btn-circle hidden" id="torch-btn" title="Flaş Aç/Kapat" aria-label="Flaş Aç/Kapat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Camera Controls -->
+        <div class="camera-controls">
+          <button type="button" class="btn btn-primary" id="start-camera-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span>Canlı Kamerayı Aç</span>
+          </button>
+
+          <button type="button" class="btn btn-danger hidden" id="stop-camera-btn">
+            <span>Kamerayı Kapat</span>
+          </button>
+
+          <button type="button" class="btn btn-accent hidden" id="capture-ocr-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>Fotoğraf Çek ve Metni Oku</span>
+          </button>
+
+          <select id="camera-select" class="camera-select hidden" aria-label="Kamera Seçimi"></select>
+        </div>
+
+        <!-- Native Camera / Photo Upload Fallback (Works everywhere including HTTP) -->
+        <div class="photo-actions">
+          <label class="btn btn-outline photo-btn" for="native-camera-input">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span>Fotoğraf Çek (Kamera)</span>
+          </label>
+          <input type="file" id="native-camera-input" accept="image/*" capture="environment" class="sr-only" />
+
+          <label class="btn btn-ghost photo-btn" for="gallery-input">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <span>Galeriden Yükle</span>
+          </label>
+          <input type="file" id="gallery-input" accept="image/*" class="sr-only" />
+        </div>
+
+        <!-- Progress & Status -->
+        <div class="scan-status hidden" id="scan-status">
+          <div class="scan-status-text" id="scan-status-text">Hazırlanıyor...</div>
+          <div class="progress-track hidden" id="progress-track">
+            <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="auto-add-toggle" />
+          <span><strong>Seri Tarama:</strong> Barkod okunup kitap bulununca otomatik listeye ekle</span>
+        </label>
+      </article>
+
+      <!-- Book Details Form Card -->
+      <article class="card form-card">
+        <div class="card-header-row">
+          <h2>2. Kitap Bilgileri</h2>
+          <button type="button" class="btn btn-ghost btn-xs" id="clear-form-btn">Formu Temizle</button>
+        </div>
+
+        <form id="book-form" novalidate>
+          <div class="form-group">
+            <label for="isbn-input">ISBN Numarası</label>
+            <div class="input-with-btn">
+              <input type="text" id="isbn-input" inputmode="numeric" placeholder="Örn: 9789750719387" autocomplete="off" />
+              <button type="button" class="btn btn-secondary" id="lookup-isbn-btn">
+                Sorgula
+              </button>
+            </div>
+            <small class="field-help" id="isbn-feedback"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="title-input">Kitap Adı <span class="req">*</span></label>
+            <input type="text" id="title-input" required placeholder="Örn: Tutunamayanlar" autocomplete="off" />
+          </div>
+
+          <div class="form-group">
+            <label for="author-input">Yazar</label>
+            <input type="text" id="author-input" placeholder="Örn: Oğuz Atay" autocomplete="off" />
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="edition-input">Kaçıncı Baskı</label>
+              <input type="text" id="edition-input" placeholder="Örn: 1.baskı" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="year-input">Basım Yılı</label>
+              <input type="text" id="year-input" inputmode="numeric" maxlength="4" placeholder="Örn: 2023" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="publisher-input">Yayınevi</label>
+              <input type="text" id="publisher-input" placeholder="Örn: İletişim Yayınları" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="pages-input">Sayfa Sayısı</label>
+              <input type="number" id="pages-input" inputmode="numeric" min="1" placeholder="Örn: 724" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="notes-input">Not / Çevirmen / Raf</label>
+            <input type="text" id="notes-input" placeholder="İsteğe bağlı not (örn: Salon raf 2)" autocomplete="off" />
+          </div>
+
+          <!-- Raw OCR Preview Drawer -->
+          <details class="ocr-raw-box hidden" id="ocr-raw-box">
+            <summary>Kameradan Okunan Ham Metni Göster (OCR)</summary>
+            <pre id="ocr-raw-text"></pre>
+          </details>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="add-book-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="18" height="18">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Listeye Ekle</span>
+            </button>
+          </div>
+        </form>
+      </article>
+    </section>
+
+    <!-- Right Column: Book List & Excel Export -->
+    <section class="panel-column" id="tab-list">
+      <article class="card list-card">
+        <div class="list-header">
+          <div>
+            <h2>Taranan Kitaplar</h2>
+            <p class="list-stats" id="list-stats">Henüz kitap eklenmedi.</p>
+          </div>
+          <div class="export-buttons">
+            <button type="button" class="btn btn-excel" id="export-xlsx-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="16" y2="17" />
+              </svg>
+              <span>Excel'e Aktar (.xlsx)</span>
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="export-csv-btn">CSV İndir</button>
+          </div>
+        </div>
+
+        <div class="list-toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="search" id="search-input" placeholder="Kitap adı, yazar, ISBN veya yayınevi ara..." />
+          </div>
+
+          <div class="backup-actions">
+            <button type="button" class="btn btn-ghost btn-xs" id="export-json-btn" title="JSON yedek indir">Yedek Al</button>
+            <label class="btn btn-ghost btn-xs" for="import-json-input" title="JSON yedekten geri yükle">Yükle</label>
+            <input type="file" id="import-json-input" accept=".json,application/json" class="sr-only" />
+            <button type="button" class="btn btn-ghost-danger btn-xs" id="clear-all-btn">Tümünü Sil</button>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" width="48" height="48">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          </svg>
+          <h3>Listeniz şu an boş</h3>
+          <p>Sol taraftan (veya <strong>Tara &amp; Ekle</strong> sekmesinden) kitabın barkodunu ya da künye sayfasını okutarak ilk kitabınızı ekleyin.</p>
+        </div>
+
+        <!-- Book Cards (Mobile) & Table (Desktop) -->
+        <div class="book-table-wrap hidden" id="book-table-wrap">
+          <table class="book-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Kitap Adı</th>
+                <th>Yazar</th>
+                <th>ISBN</th>
+                <th>Baskı</th>
+                <th>Yıl</th>
+                <th>Yayınevi</th>
+                <th class="col-actions">İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="book-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="book-cards hidden" id="book-cards"></div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Edit Modal -->
+  <div class="modal-backdrop hidden" id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="edit-modal-title">Kitap Bilgilerini Düzenle</h3>
+        <button type="button" class="btn-icon" id="close-edit-modal" aria-label="Kapat">&times;</button>
+      </div>
+      <form id="edit-form">
+        <input type="hidden" id="edit-id" />
+        <div class="form-group">
+          <label for="edit-isbn">ISBN</label>
+          <input type="text" id="edit-isbn" inputmode="numeric" />
+        </div>
+        <div class="form-group">
+          <label for="edit-title">Kitap Adı <span class="req">*</span></label>
+          <input type="text" id="edit-title" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-author">Yazar</label>
+          <input type="text" id="edit-author" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="edit-edition">Kaçıncı Baskı</label>
+            <input type="text" id="edit-edition" />
+          </div>
+          <div class="form-group">
+            <label for="edit-year">Basım Yılı</label>
+            <input type="text" id="edit-year" inputmode="numeric" maxlength="4" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="edit-publisher">Yayınevi</label>
+            <input type="text" id="edit-publisher" />
+          </div>
+          <div class="form-group">
+            <label for="edit-pages">Sayfa</label>
+            <input type="number" id="edit-pages" inputmode="numeric" min="1" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-notes">Notlar</label>
+          <input type="text" id="edit-notes" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancel-edit-btn">İptal</button>
+          <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-backdrop hidden" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="help-modal-title">Nasıl Kullanılır?</h3>
+        <button type="button" class="btn-icon" id="close-help-modal" aria-label="Kapat">&times;</button>
+      </div>
+      <div class="help-content">
+        <div class="help-step">
+          <span class="step-num">1</span>
+          <div>
+            <strong>Barkod (ISBN) Modu</strong>
+            <p>Kitabın arka kapağındaki barkodu kameraya tutun. ISBN okunduğunda kitap adı, yazar, yayınevi ve basım yılı Google Books &amp; Open Library üzerinden otomatik doldurulur.</p>
+          </div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">2</span>
+          <div>
+            <strong>Künye / Kapak (OCR) Modu</strong>
+            <p>Kaçıncı baskı olduğu veya basım yılı internet veritabanında eksikse, mod seçiciden <strong>Künye / Kapak (OCR)</strong> seçeneğine geçin ve kitabın ilk sayfalarındaki künye sayfasının fotoğrafını çekin. Akıllı okuyucu <em>baskı sayısı, yıl, ISBN, yazar ve yayınevi</em> bilgilerini otomatik ayıklar.</p>
+          </div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">3</span>
+          <div>
+            <strong>Telefonda Canlı Kamera Kullanımı</strong>
+            <p>Telefon tarayıcıları (Chrome/Safari) canlı kamera için <strong>HTTPS</strong> adresi ister. Bu klasörü <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">Netlify Drop</a> gibi ücretsiz bir servise sürükleyip 10 saniyede HTTPS linki alabilir veya yerel HTTP bağlantısında <strong>"Fotoğraf Çek (Kamera)"</strong> butonunu kullanabilirsiniz.</p>
+          </div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">4</span>
+          <div>
+            <strong>Excel'e Aktarma</strong>
+            <p>Eklediğiniz tüm kitaplar tarayıcınızda güvenle saklanır. İşiniz bitince <strong>"Excel'e Aktar (.xlsx)"</strong> butonuna basarak tüm sütunları düzenli bir Excel dosyası olarak indirebilirsiniz.</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="ok-help-btn">Anladım</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- External Client-Side Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- App Modules -->
+  <script src="./js/kunye-parser.js"></script>
+  <script src="./js/book-api.js"></script>
+  <script src="./js/excel-export.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

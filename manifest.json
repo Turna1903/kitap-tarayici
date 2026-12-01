@@ -1,0 +1,10 @@
+{
+  "name": "KitapTarayıcı - ISBN & Künye Excel Aktarıcı",
+  "short_name": "KitapTarayıcı",
+  "description": "Telefon kamerası ile kitapların ISBN, yazar, kitap adı, baskı ve basım yılı bilgilerini okuyup Excel'e aktarın.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#9a3412",
+  "lang": "tr"
+}
